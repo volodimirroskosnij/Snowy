@@ -21,7 +21,8 @@ public final class SnowSimulation {
     public var particleScale: Float = 1
 
     private var random: RandomSource
-    private var elapsed: Float = 0
+    private var breezePhasePrimary: Float = 0
+    private var breezePhaseSecondary: Float = 0
 
     public init(size: SIMD2<Float>, budget: SimulationBudget = SimulationBudget(), seed: UInt64 = 1) {
         let width = size.x.isFinite ? max(1, min(65_536, size.x)) : 1
@@ -40,14 +41,12 @@ public final class SnowSimulation {
         return max(1, min(budget.flakes, Int((Float(budget.flakes) * intensityFraction * scale).rounded())))
     }
 
-    public func clear() {
-        flakes.removeAll(keepingCapacity: true)
-    }
-
     public func step(dt rawDT: Float) {
         guard rawDT.isFinite, rawDT > 0 else { return }
         let dt = min(rawDT, 0.05)
-        elapsed += dt
+
+        breezePhasePrimary = (breezePhasePrimary + dt * 0.21).truncatingRemainder(dividingBy: .pi * 2)
+        breezePhaseSecondary = (breezePhaseSecondary + dt * 0.07).truncatingRemainder(dividingBy: .pi * 2)
 
         let desired = targetFlakeCount
         if flakes.count > desired {
@@ -58,7 +57,7 @@ public final class SnowSimulation {
         }
 
         // Fixed Calm breeze: subtle ambient sway without directional gusts.
-        let ambientBreeze = sin(elapsed * 0.21) * 4 + sin(elapsed * 0.07) * 2.5
+        let ambientBreeze = sin(breezePhasePrimary) * 4 + sin(breezePhaseSecondary) * 2.5
 
         for index in flakes.indices {
             var flake = flakes[index]
@@ -87,7 +86,9 @@ public final class SnowSimulation {
         let fallSpeed = 20 + depth * 36
         let horizontalDrift = random.value(-4.5, 4.5)
         let opacity = 0.22 + depth * 0.48
-        let x = random.value(radius, max(radius, size.x - radius))
+        let minX = min(radius, size.x * 0.5)
+        let maxX = max(minX, size.x - minX)
+        let x = random.value(minX, maxX)
         let y = scattered ? random.value(0, size.y) : -radius - 4
 
         return SnowParticle(

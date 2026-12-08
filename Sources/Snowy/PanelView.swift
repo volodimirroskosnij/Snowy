@@ -20,7 +20,7 @@ struct SnowyPanelView: View {
                     LightsTabCard(model: model)
                 }
             }
-            .disabled(!model.available && model.selectedTab == .snow)
+            .disabled(!model.available)
         }
         .padding(14)
         .frame(width: MenuBarPanelController.panelWidth)
@@ -163,7 +163,10 @@ private struct SnowTabCard: View {
             }
             .opacity(model.snowEnabled ? 1 : 0.45)
             .disabled(!model.snowEnabled)
+
+            Spacer(minLength: 0)
         }
+        .frame(height: 92, alignment: .top)
         .padding(13)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -206,8 +209,12 @@ private struct LightsTabCard: View {
                     .tint(Color(red: 0.86, green: 0.58, blue: 0.14))
             }
 
-            CafeLightsPreviewView(enabled: model.lightsEnabled)
+            CafeLightsPreviewView(
+                enabled: model.lightsEnabled,
+                isAnimating: model.lightsEnabled && model.isVisible
+            )
         }
+        .frame(height: 92, alignment: .top)
         .padding(13)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)

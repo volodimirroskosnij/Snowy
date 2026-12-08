@@ -51,7 +51,7 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate, NSMenuDelegate {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         hosting = NSHostingController(rootView: AnyView(rootView))
         hosting.sizingOptions = []
-        panel = SnowyPanelWindow(contentRect: CGRect(x: 0, y: 0, width: Self.width, height: 420),
+        panel = SnowyPanelWindow(contentRect: CGRect(x: 0, y: 0, width: Self.width, height: 224),
                                  styleMask: [.borderless, .nonactivatingPanel],
                                  backing: .buffered, defer: true)
         super.init()
@@ -157,7 +157,7 @@ final class MenuBarPanelController: NSObject, NSWindowDelegate, NSMenuDelegate {
         hosting.view.layoutSubtreeIfNeeded()
         let measured = hosting.sizeThatFits(in: CGSize(width: Self.width, height: 0)).height
         if measured > 1 { contentHeight = measured }
-        panel.setFrame(frame(forHeight: contentHeight > 1 ? contentHeight : 260), display: false)
+        panel.setFrame(frame(forHeight: contentHeight > 1 ? contentHeight : 224), display: false)
         fitContentToPanel()
         panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)

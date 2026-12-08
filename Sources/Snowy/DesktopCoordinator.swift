@@ -15,6 +15,7 @@ final class DesktopCoordinator {
 
     var snowEnabled: Bool {
         didSet {
+            guard snowEnabled != oldValue else { return }
             UserDefaults.standard.set(snowEnabled, forKey: "snowEnabled")
             updateState()
         }
@@ -27,6 +28,7 @@ final class DesktopCoordinator {
                 intensityPercent = clamped
                 return
             }
+            guard intensityPercent != oldValue else { return }
             UserDefaults.standard.set(intensityPercent, forKey: "intensityPercent")
             for display in displays {
                 display.renderer.simulation.intensityPercent = intensityPercent
@@ -37,6 +39,7 @@ final class DesktopCoordinator {
 
     var lightsEnabled: Bool {
         didSet {
+            guard lightsEnabled != oldValue else { return }
             UserDefaults.standard.set(lightsEnabled, forKey: "lightsEnabled")
             updateState()
         }
@@ -167,11 +170,14 @@ final class DesktopCoordinator {
     private static func menuBarTopInset(for screen: NSScreen) -> CGFloat {
         let frame = screen.frame
         let visible = screen.visibleFrame
-        return max(frame.maxY - visible.maxY, screen.safeAreaInsets.top, NSStatusBar.system.thickness)
+        let screenHasMenuBar = NSScreen.screensHaveSeparateSpaces || screen == NSScreen.screens.first
+        let menuBarReserve = screenHasMenuBar ? NSStatusBar.system.thickness : 0
+        return max(frame.maxY - visible.maxY, screen.safeAreaInsets.top, menuBarReserve)
     }
 
     private func configureDisplays() {
         reconfiguring = true
+        failed = false
         for display in displays {
             display.renderer.view.isPaused = true
             display.panel.close()
@@ -185,14 +191,12 @@ final class DesktopCoordinator {
             return
         }
 
-        let totalArea = max(1, screens.reduce(CGFloat(0)) { $0 + $1.frame.width * $1.frame.height })
-        let totalFlakes = SimulationBudget.recommendedFlakes(forArea: Double(totalArea))
-
         do {
             for (index, screen) in screens.enumerated() {
                 let frame = screen.frame
-                let share = frame.width * frame.height / totalArea
-                let budget = SimulationBudget(flakes: max(60, Int((CGFloat(totalFlakes) * share).rounded())))
+                let budget = SimulationBudget(
+                    flakes: SimulationBudget.recommendedFlakes(forArea: Double(frame.width * frame.height))
+                )
                 let resolvedScreenID = Self.screenID(for: screen) ?? UInt32(index + 1)
                 let renderer = try MetalRenderer(context: context, size: frame.size, budget: budget, seed: UInt64(resolvedScreenID))
                 renderer.simulation.intensityPercent = intensityPercent
@@ -220,7 +224,11 @@ final class DesktopCoordinator {
                 panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
                 panel.isExcludedFromWindowsMenu = true
 
-                let lights = DesktopCafeLights(size: frame.size, topInset: Self.menuBarTopInset(for: screen))
+                let lights = DesktopCafeLights(
+                    size: frame.size,
+                    topInset: Self.menuBarTopInset(for: screen),
+                    backingScale: screen.backingScaleFactor
+                )
                 let content = NSView(frame: CGRect(origin: .zero, size: frame.size))
                 renderer.view.autoresizingMask = [.width, .height]
                 content.addSubview(renderer.view)

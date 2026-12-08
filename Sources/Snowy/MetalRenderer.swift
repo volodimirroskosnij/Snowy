@@ -22,8 +22,7 @@ final class MetalContext {
         let library: MTLLibrary
         if let url = Bundle.main.url(forResource: "Snow", withExtension: "metallib") {
             library = try device.makeLibrary(URL: url)
-        } else if let url = Bundle.main.url(forResource: "Snow", withExtension: "metal")
-                    ?? Bundle.module.url(forResource: "Snow", withExtension: "metal") {
+        } else if let url = Self.findMetalSourceURL() {
             library = try device.makeLibrary(source: String(contentsOf: url, encoding: .utf8), options: nil)
         } else {
             throw RendererError.missingShaders
@@ -41,6 +40,25 @@ final class MetalContext {
         attachment.sourceAlphaBlendFactor = .one
         attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
         flakePipeline = try device.makeRenderPipelineState(descriptor: descriptor)
+    }
+
+    private static func findMetalSourceURL() -> URL? {
+        if let direct = Bundle.main.url(forResource: "Snow", withExtension: "metal") {
+            return direct
+        }
+        let candidateRoots = [
+            Bundle.main.resourceURL,
+            Bundle.main.bundleURL,
+            Bundle.main.executableURL?.deletingLastPathComponent()
+        ].compactMap { $0 }
+        for root in candidateRoots {
+            let bundleURL = root.appendingPathComponent("Snowy_Snowy.bundle")
+            if let resourceBundle = Bundle(url: bundleURL),
+               let url = resourceBundle.url(forResource: "Snow", withExtension: "metal") {
+                return url
+            }
+        }
+        return nil
     }
 }
 

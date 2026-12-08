@@ -66,9 +66,7 @@ public struct CafeLightsLayout: Equatable, Sendable {
             let minT: Float = 0.16
             let maxT: Float = 0.84
             for slot in 0..<resolvedBulbsPerSwag {
-                let fraction = resolvedBulbsPerSwag == 1
-                    ? 0.5
-                    : minT + (maxT - minT) * Float(slot) / Float(resolvedBulbsPerSwag - 1)
+                let fraction = minT + (maxT - minT) * Float(slot) / Float(resolvedBulbsPerSwag - 1)
                 let oneMinus = 1 - fraction
                 let point = oneMinus * oneMinus * start
                     + 2 * oneMinus * fraction * control

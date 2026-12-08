@@ -4,24 +4,31 @@ import SnowCore
 import SwiftUI
 
 private final class FlippedLayerView: NSView {
+    var onResize: ((CGSize) -> Void)?
     override var isFlipped: Bool { true }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        onResize?(newSize)
+    }
 }
 
 /// Pre-rendered Retina sprites + shared drawing helpers for Café Globes bulbs.
 @MainActor
 enum CafeGlobeArtwork {
     static let desktopBulbRadius: CGFloat = 6.2
-    static let previewBulbRadius: CGFloat = 7.4
+    static let previewBulbRadius: CGFloat = 6.8
 
-    private static var cachedDesktopSprites: [CGImage]?
+    private static var cachedDesktopSprites: [Int: [CGImage]] = [:]
     private static var cachedPreviewSprites: [CGImage]?
 
-    static func desktopSprites() -> [CGImage] {
-        if let cachedDesktopSprites { return cachedDesktopSprites }
+    static func desktopSprites(scale: CGFloat) -> [CGImage] {
+        let spriteScale = max(1, min(3, Int(scale.rounded())))
+        if let cached = cachedDesktopSprites[spriteScale] { return cached }
         let sprites = CafeLightsLayout.palette.map {
-            renderBulbSprite(color: $0, bulbRadius: desktopBulbRadius, scale: 2)
+            renderBulbSprite(color: $0, bulbRadius: desktopBulbRadius, scale: CGFloat(spriteScale))
         }
-        cachedDesktopSprites = sprites
+        cachedDesktopSprites[spriteScale] = sprites
         return sprites
     }
 
@@ -215,10 +222,12 @@ final class DesktopCafeLights {
     private var layout = CafeLightsLayout(width: 1440, topY: 25)
     private var size: CGSize
     private var topInset: CGFloat
+    private let backingScale: CGFloat
 
-    init(size: CGSize, topInset: CGFloat) {
+    init(size: CGSize, topInset: CGFloat, backingScale: CGFloat = 2) {
         self.size = size
         self.topInset = topInset
+        self.backingScale = max(1, min(3, backingScale.rounded()))
 
         let container = FlippedLayerView(frame: CGRect(origin: .zero, size: size))
         container.wantsLayer = true
@@ -234,6 +243,16 @@ final class DesktopCafeLights {
         cableLayer.lineJoin = .round
         container.layer?.addSublayer(cableLayer)
 
+        container.onResize = { [weak self] newSize in
+            MainActor.assumeIsolated { self?.handleResize(newSize) }
+        }
+
+        rebuildLayout()
+    }
+
+    private func handleResize(_ newSize: CGSize) {
+        guard abs(newSize.width - size.width) > 0.5 || abs(newSize.height - size.height) > 0.5 else { return }
+        size = newSize
         rebuildLayout()
     }
 
@@ -255,7 +274,7 @@ final class DesktopCafeLights {
 
     private func rebuildLayout() {
         layout = CafeLightsLayout(width: Float(size.width), topY: Float(topInset))
-        let sprites = CafeGlobeArtwork.desktopSprites()
+        let sprites = CafeGlobeArtwork.desktopSprites(scale: backingScale)
         let spriteSize = CafeGlobeArtwork.spriteExtent(bulbRadius: CafeGlobeArtwork.desktopBulbRadius)
         let anchor = CafeGlobeArtwork.wireAnchorNormalized(bulbRadius: CafeGlobeArtwork.desktopBulbRadius)
 
@@ -271,7 +290,7 @@ final class DesktopCafeLights {
         for bulb in layout.bulbs {
             let layer = CALayer()
             layer.contents = sprites[bulb.colorIndex]
-            layer.contentsScale = 2
+            layer.contentsScale = backingScale
             layer.bounds = CGRect(origin: .zero, size: spriteSize)
             layer.anchorPoint = anchor
             layer.position = CGPoint(x: CGFloat(bulb.anchor.x), y: CGFloat(bulb.anchor.y))
@@ -285,19 +304,20 @@ final class DesktopCafeLights {
     }
 }
 
-/// Compact 3-swag Café Globes preview graphic matching Screenshot 2.
+/// Compact 3-swag Café Globes preview graphic rendered in the Lights tab.
 struct CafeLightsPreviewView: View {
     let enabled: Bool
+    let isAnimating: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 15, paused: !enabled || reduceMotion)) { timeline in
+        TimelineView(.animation(minimumInterval: 1 / 15, paused: !isAnimating || reduceMotion)) { timeline in
             Canvas { context, size in
                 let layout = CafeLightsLayout(
                     width: Float(size.width),
                     topY: 4,
                     swagCount: 3,
-                    sag: 22,
+                    sag: 19,
                     bulbsPerSwag: 4
                 )
                 let path = Path(CafeGlobeArtwork.makeCablePath(for: layout))
@@ -332,7 +352,7 @@ struct CafeLightsPreviewView: View {
                 }
             }
         }
-        .frame(height: 68)
+        .frame(height: 58)
         .frame(maxWidth: .infinity)
         .mask(
             LinearGradient(

@@ -28,6 +28,15 @@ struct SnowSimulationTests {
         #expect(simulation.flakes.count == 100)
     }
 
+    @Test func ignoresNonFiniteOrNonPositiveDeltaTime() {
+        let simulation = SnowSimulation(size: SIMD2(800, 600), budget: SimulationBudget(flakes: 100), seed: 3)
+        simulation.step(dt: 0)
+        simulation.step(dt: -0.5)
+        simulation.step(dt: .nan)
+        simulation.step(dt: .infinity)
+        #expect(simulation.flakes.isEmpty)
+    }
+
     @Test func initialSpawnDistributesFlakesAndRecyclesPastBottomEdge() {
         let simulation = SnowSimulation(size: SIMD2(800, 600), budget: SimulationBudget(flakes: 200), seed: 7)
         simulation.intensityPercent = 100
@@ -44,7 +53,7 @@ struct SnowSimulationTests {
         }
     }
 
-    @Test func economicalRenderPolicyAndSystemOverrides() {
+    @Test func economicalRenderPolicyAndBudgetBounds() {
         let normal = RenderPolicy(lowPower: false, thermalLevel: 0, reducedMotion: false)
         #expect(normal.framesPerSecond == 24)
         #expect(normal.renderScale == 1)
@@ -64,9 +73,13 @@ struct SnowSimulationTests {
 
         let critical = RenderPolicy(lowPower: false, thermalLevel: 3, reducedMotion: false)
         #expect(critical.suspended)
+
+        #expect(SimulationBudget.recommendedFlakes(forArea: 0) == 200)
+        #expect(SimulationBudget.recommendedFlakes(forArea: .nan) == 200)
+        #expect(SimulationBudget.recommendedFlakes(forArea: 20_000_000) == SimulationBudget.maximumFlakes)
     }
 
-    @Test func cafeLightsLayoutHangsBelowTopInsetAndTwinklesWithinBounds() {
+    @Test func cafeLightsLayoutHangsBelowTopInsetAndHandlesNarrowWidths() {
         let layout = CafeLightsLayout(width: 1200, topY: 32, swagCount: 4, sag: 24, bulbsPerSwag: 5)
         #expect(layout.swags.count == 4)
         #expect(layout.bulbs.count == 20)
@@ -84,6 +97,10 @@ struct SnowSimulationTests {
         for index in 0..<5 {
             #expect(layout.bulbs[index].colorIndex == index)
         }
+
+        let narrow = CafeLightsLayout(width: 10, topY: 0, swagCount: 1, sag: 12, bulbsPerSwag: 1)
+        #expect(narrow.swags.count == 1)
+        #expect(narrow.bulbs.count == 2)
 
         for bulb in layout.bulbs {
             let value = CafeLightsLayout.twinkleBrightness(for: bulb, at: 12.34, reducedMotion: false)

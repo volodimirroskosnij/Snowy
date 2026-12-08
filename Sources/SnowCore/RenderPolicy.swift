@@ -33,7 +33,7 @@ public struct RenderPolicy: Equatable, Sendable {
 }
 
 public struct SimulationBudget: Sendable {
-    public static let maximumFlakes = 1000
+    public static let maximumFlakes = 900
     public let flakes: Int
 
     public init(flakes: Int = 450) {
@@ -41,7 +41,7 @@ public struct SimulationBudget: Sendable {
     }
 
     public static func recommendedFlakes(forArea area: Double) -> Int {
-        let clampedArea = max(1, area)
-        return min(maximumFlakes, max(200, Int(clampedArea / 1_000_000 * 420)))
+        let clampedArea = area.isFinite ? max(1, area) : 1
+        return min(maximumFlakes, max(200, Int(clampedArea / 1_000_000 * 380)))
     }
 }

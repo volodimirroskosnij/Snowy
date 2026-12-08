@@ -117,19 +117,7 @@ func writeICNS(to url: URL) throws {
 }
 
 let arguments = CommandLine.arguments
-if arguments.count != 3 { fatalError("Usage: render-install-art.swift icns|icon output-path") }
-let output = URL(fileURLWithPath: arguments[2])
-switch arguments[1] {
-case "icon":
-    for size in [16, 32, 128, 256, 512] {
-        for scale in [1, 2] {
-            let name = "icon_\(size)x\(size)\(scale == 2 ? "@2x" : "").png"
-            try renderPNGData(size, size, scale: scale) { icon($0, size: CGFloat(size)) }
-                .write(to: output.appendingPathComponent(name))
-        }
-    }
-case "icns":
-    try writeICNS(to: output)
-default:
-    fatalError("Unknown artwork type")
+if arguments.count != 3 || arguments[1] != "icns" {
+    fatalError("Usage: render-install-art.swift icns output-path")
 }
+try writeICNS(to: URL(fileURLWithPath: arguments[2]))

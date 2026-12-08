@@ -14,9 +14,9 @@ public struct SnowParticle: Sendable {
         velocity: SIMD2<Float>,
         radius: Float,
         opacity: Float,
-        swayAmplitude: Float = 8,
-        swaySpeed: Float = 0.85,
-        phase: Float = 0
+        swayAmplitude: Float,
+        swaySpeed: Float,
+        phase: Float
     ) {
         self.position = position
         self.velocity = velocity

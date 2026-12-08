@@ -37,17 +37,21 @@ final class SnowyPanelModel: ObservableObject {
     }
 
     func setSnowEnabled(_ enabled: Bool) {
+        guard available, snowEnabled != enabled else { return }
         snowEnabled = enabled
         onSnowEnabled?(enabled)
     }
 
     func setIntensityPercent(_ percent: Int) {
+        guard available else { return }
         let clamped = max(1, min(100, percent))
+        guard intensityPercent != clamped else { return }
         intensityPercent = clamped
         onIntensityPercent?(clamped)
     }
 
     func setLightsEnabled(_ enabled: Bool) {
+        guard available, lightsEnabled != enabled else { return }
         lightsEnabled = enabled
         onLightsEnabled?(enabled)
     }

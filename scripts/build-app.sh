@@ -35,7 +35,7 @@ if [[ -e "$app_dir" || -L "$app_dir" ]]; then
   fi
 fi
 
-mkdir -p "$project_root/build" "$project_root/.build/shaders"
+mkdir -p "$project_root/build"
 staging_dir="$(mktemp -d "$project_root/build/.Snowy-build.XXXXXX")"
 trap 'rm -rf "$staging_dir"' EXIT
 
@@ -111,6 +111,7 @@ while IFS= read -r runtime_path; do
 done <<< "$runtime_paths"
 
 if xcrun -sdk macosx --find metal >/dev/null 2>&1 && xcrun -sdk macosx --find metallib >/dev/null 2>&1; then
+  mkdir -p "$project_root/.build/shaders"
   xcrun -sdk macosx metal -mmacosx-version-min=14.0 -c \
     "$project_root/Sources/Snowy/Shaders/Snow.metal" -o "$project_root/.build/shaders/Snow.air"
   xcrun -sdk macosx metallib "$project_root/.build/shaders/Snow.air" \
